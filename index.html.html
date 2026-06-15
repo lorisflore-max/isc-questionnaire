@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSKIP — Scale-Up Challenge · Retour à chaud</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0a0a0a;
+    color: #ffffff;
+    min-height: 100vh;
+  }
+
+  .bg-gradient {
+    position: fixed;
+    top: 0; right: 0;
+    width: 60%;
+    height: 100%;
+    background: radial-gradient(ellipse at top right, #8B1A1A 0%, #3D0000 40%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  .header {
+    margin-bottom: 48px;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .logo-bar {
+    width: 3px;
+    height: 36px;
+    background: #cc1f1f;
+    border-radius: 2px;
+  }
+
+  .logo-text {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+    line-height: 1.3;
+  }
+
+  .logo-text span {
+    display: block;
+    color: #999;
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .header-title {
+    font-size: clamp(28px, 6vw, 42px);
+    font-weight: 800;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    margin-bottom: 12px;
+  }
+
+  .header-sub {
+    font-size: 14px;
+    color: #777;
+    letter-spacing: 0.02em;
+  }
+
+  .step-counter {
+    font-size: 12px;
+    color: #cc1f1f;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .question-block {
+    margin-bottom: 40px;
+  }
+
+  .question-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: rgba(255,255,255,0.03);
+  }
+
+  .option-item:hover {
+    border-color: rgba(204, 31, 31, 0.4);
+    background: rgba(204, 31, 31, 0.06);
+  }
+
+  .option-item.selected {
+    border-color: #cc1f1f;
+    background: rgba(204, 31, 31, 0.12);
+  }
+
+  .option-item input[type="radio"] {
+    display: none;
+  }
+
+  .radio-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.3);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .option-item.selected .radio-dot {
+    border-color: #cc1f1f;
+    background: #cc1f1f;
+  }
+
+  .radio-dot::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .option-item.selected .radio-dot::after {
+    opacity: 1;
+  }
+
+  .option-text {
+    font-size: 14px;
+    color: #ccc;
+    line-height: 1.4;
+  }
+
+  .option-item.selected .option-text {
+    color: #fff;
+  }
+
+  .grid-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .grid-table th {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cc1f1f;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 12px 12px;
+    text-align: center;
+  }
+
+  .grid-table th:first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+
+  .grid-table td {
+    padding: 10px 12px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    text-align: center;
+  }
+
+  .grid-table td:first-child {
+    text-align: left;
+    font-size: 14px;
+    color: #ccc;
+    padding-left: 0;
+  }
+
+  .grid-table tr:last-child td {
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .grid-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-block;
+    position: relative;
+    transition: all 0.15s;
+  }
+
+  .grid-radio:checked {
+    border-color: #cc1f1f;
+    background: #cc1f1f;
+  }
+
+  .grid-radio:checked::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: white;
+  }
+
+  .text-area {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    padding: 14px 16px;
+    resize: vertical;
+    min-height: 80px;
+    transition: border-color 0.15s;
+    line-height: 1.5;
+  }
+
+  .text-area:focus {
+    outline: none;
+    border-color: rgba(204,31,31,0.5);
+  }
+
+  .text-area::placeholder {
+    color: #555;
+  }
+
+  .words-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .word-input {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    padding: 12px 14px;
+    text-align: center;
+    transition: border-color 0.15s;
+  }
+
+  .word-input:focus {
+    outline: none;
+    border-color: rgba(204,31,31,0.5);
+  }
+
+  .word-input::placeholder {
+    color: #444;
+  }
+
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+    margin: 40px 0;
+  }
+
+  .section-eyebrow {
+    font-size: 11px;
+    color: #cc1f1f;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .prenom-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .field-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field-label {
+    font-size: 12px;
+    color: #666;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .text-input {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    padding: 12px 14px;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+
+  .text-input:focus {
+    outline: none;
+    border-color: rgba(204,31,31,0.5);
+  }
+
+  .text-input::placeholder {
+    color: #444;
+  }
+
+  .submit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: #cc1f1f;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 16px 32px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    font-family: inherit;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .submit-btn:hover {
+    background: #a81818;
+  }
+
+  .submit-btn:active {
+    transform: scale(0.98);
+  }
+
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 60px 24px;
+  }
+
+  .success-screen.visible {
+    display: block;
+  }
+
+  .success-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(204,31,31,0.15);
+    border: 1.5px solid #cc1f1f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 22px;
+  }
+
+  .success-title {
+    font-size: 28px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .success-sub {
+    font-size: 14px;
+    color: #777;
+    margin-bottom: 32px;
+  }
+
+  .export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    color: #cc1f1f;
+    border: 1px solid #cc1f1f;
+    border-radius: 6px;
+    padding: 12px 24px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .export-btn:hover {
+    background: rgba(204,31,31,0.1);
+  }
+
+  .form-main { display: block; }
+  .form-main.hidden { display: none; }
+
+  @media (max-width: 480px) {
+    .words-row { flex-direction: column; }
+    .prenom-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+
+<div class="container">
+
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-bar"></div>
+      <div class="logo-text">
+        INSKIP
+        <span>Scale-Up Challenge · Édition 2026</span>
+      </div>
+    </div>
+    <div class="header-title">Retour<br>à chaud.</div>
+    <div class="header-sub">3 minutes, pas une de plus.</div>
+  </div>
+
+  <div class="form-main" id="formMain">
+
+    <div class="section-eyebrow">Identification</div>
+    <div class="prenom-row">
+      <div class="field-group">
+        <div class="field-label">Prénom</div>
+        <input class="text-input" type="text" id="prenom" placeholder="Votre prénom">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Entreprise</div>
+        <input class="text-input" type="text" id="entreprise" placeholder="Votre boîte">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-eyebrow">① Le fond</div>
+
+    <div class="question-block">
+      <div class="question-label">L'approche warm call via les signaux d'intent, tu la vois applicable dans ton contexte ?</div>
+      <div class="options-list" id="q1">
+        <label class="option-item">
+          <input type="radio" name="q1" value="Je l'appliquais déjà — ça confirme ma pratique">
+          <div class="radio-dot"></div>
+          <span class="option-text">Oui — je l'appliquais déjà, ça confirme ma pratique</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q1" value="Je vais adapter mon approche avec cette méthode dès maintenant">
+          <div class="radio-dot"></div>
+          <span class="option-text">Oui — je vais adapter mon approche avec cette méthode dès maintenant</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q1" value="Pertinente sur le papier, mais trop éloignée de ma réalité terrain">
+          <div class="radio-dot"></div>
+          <span class="option-text">Pertinente sur le papier, mais trop éloignée de ma réalité terrain</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q1" value="Je ne suis pas convaincu par cette méthode">
+          <div class="radio-dot"></div>
+          <span class="option-text">Je ne suis pas convaincu par cette méthode</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-eyebrow">② Le format</div>
+
+    <div class="question-block">
+      <div class="question-label">Les 3 blocs de la journée — masterclass / challenge live / cocktail — c'était bien dosé ?</div>
+      <table class="grid-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Trop court</th>
+            <th>Parfait</th>
+            <th>Trop long</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Masterclass</td>
+            <td><input type="radio" class="grid-radio" name="q2_masterclass" value="Trop court"></td>
+            <td><input type="radio" class="grid-radio" name="q2_masterclass" value="Parfait"></td>
+            <td><input type="radio" class="grid-radio" name="q2_masterclass" value="Trop long"></td>
+          </tr>
+          <tr>
+            <td>Challenge live</td>
+            <td><input type="radio" class="grid-radio" name="q2_challenge" value="Trop court"></td>
+            <td><input type="radio" class="grid-radio" name="q2_challenge" value="Parfait"></td>
+            <td><input type="radio" class="grid-radio" name="q2_challenge" value="Trop long"></td>
+          </tr>
+          <tr>
+            <td>Cocktail networking</td>
+            <td><input type="radio" class="grid-radio" name="q2_cocktail" value="Trop court"></td>
+            <td><input type="radio" class="grid-radio" name="q2_cocktail" value="Parfait"></td>
+            <td><input type="radio" class="grid-radio" name="q2_cocktail" value="Trop long"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="question-block">
+      <div class="question-label">Et la durée globale (14h → 21h) ?</div>
+      <div class="options-list" id="q3">
+        <label class="option-item">
+          <input type="radio" name="q3" value="Trop intense, j'étais à plat">
+          <div class="radio-dot"></div>
+          <span class="option-text">Trop intense, j'étais à plat</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q3" value="Dense mais clairement justifié">
+          <div class="radio-dot"></div>
+          <span class="option-text">Dense mais clairement justifié</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q3" value="J'aurais volontiers prolongé">
+          <div class="radio-dot"></div>
+          <span class="option-text">J'aurais volontiers prolongé</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-eyebrow">③ La vraie question</div>
+
+    <div class="question-block">
+      <div class="question-label">Si un collègue Sales sceptique te demande si c'était "encore une formation théorique", tu lui réponds quoi en une phrase ?</div>
+      <textarea class="text-area" id="q4" placeholder="Ta réponse en une phrase..."></textarea>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-eyebrow">④ La suite</div>
+
+    <div class="question-block">
+      <div class="question-label">Ce format challenge live dans ta propre équipe, en interne et sur mesure — ça te parle ?</div>
+      <div class="options-list" id="q5">
+        <label class="option-item">
+          <input type="radio" name="q5" value="Oui, clairement — je veux qu'on en parle">
+          <div class="radio-dot"></div>
+          <span class="option-text">Oui, clairement — je veux qu'on en parle</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q5" value="Peut-être, envoyez-moi plus d'infos">
+          <div class="radio-dot"></div>
+          <span class="option-text">Peut-être, envoyez-moi plus d'infos</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q5" value="Pas pour l'instant">
+          <div class="radio-dot"></div>
+          <span class="option-text">Pas pour l'instant</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="question-block">
+      <div class="question-label">La prochaine édition arrive en octobre. Tu es partant ?</div>
+      <div class="options-list" id="q6">
+        <label class="option-item">
+          <input type="radio" name="q6" value="Oui">
+          <div class="radio-dot"></div>
+          <span class="option-text">Oui 👍</span>
+        </label>
+        <label class="option-item">
+          <input type="radio" name="q6" value="Non">
+          <div class="radio-dot"></div>
+          <span class="option-text">Non 👎</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-eyebrow">⑤ Pour finir</div>
+
+    <div class="question-block">
+      <div class="question-label">En 3 mots, cette journée c'était...</div>
+      <div class="words-row">
+        <input class="word-input" type="text" id="mot1" placeholder="Mot 1">
+        <input class="word-input" type="text" id="mot2" placeholder="Mot 2">
+        <input class="word-input" type="text" id="mot3" placeholder="Mot 3">
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitForm()">
+      Envoyer mon retour →
+    </button>
+
+  </div>
+
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✓</div>
+    <div class="success-title">Merci.</div>
+    <div class="success-sub">Ton retour est enregistré. À très vite pour l&#x27;édition octobre.</div>
+  </div>
+
+  <div id="adminPanel" style="display:none; margin-top:40px; border-top:1px solid rgba(255,255,255,0.08); padding-top:32px;">
+    <div class="section-eyebrow" style="margin-bottom:16px;">Export admin</div>
+    <button class="export-btn" onclick="exportToExcel()">&#8595; Exporter toutes les réponses (.xlsx)</button>
+  </div>
+
+</div>
+
+<script>
+  const allResponses = [];
+
+  document.querySelectorAll('.option-item').forEach(item => {
+    item.addEventListener('click', function() {
+      const radio = this.querySelector('input[type="radio"]');
+      const name = radio.name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+        r.closest('.option-item').classList.remove('selected');
+      });
+      this.classList.add('selected');
+      radio.checked = true;
+    });
+  });
+
+  function getVal(name) {
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    return checked ? checked.value : '';
+  }
+
+  const ADMIN_CODE = 'inskip2026';
+  let adminUnlocked = false;
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'F2') {
+      if (adminUnlocked) return;
+      const code = prompt('Code admin :');
+      if (code === ADMIN_CODE) {
+        adminUnlocked = true;
+        document.getElementById('adminPanel').style.display = 'block';
+      }
+    }
+  });
+
+  function submitForm() {
+    const response = {
+      'Horodatage': new Date().toLocaleString('fr-FR'),
+      'Prénom': document.getElementById('prenom').value || '',
+      'Entreprise': document.getElementById('entreprise').value || '',
+      'Q1 — Warm call applicable ?': getVal('q1'),
+      'Q2 — Masterclass (durée)': getVal('q2_masterclass'),
+      'Q2 — Challenge live (durée)': getVal('q2_challenge'),
+      'Q2 — Cocktail networking (durée)': getVal('q2_cocktail'),
+      'Q3 — Durée globale': getVal('q3'),
+      'Q4 — Réponse au sceptique': document.getElementById('q4').value || '',
+      'Q5 — Format interne': getVal('q5'),
+      'Q6 — Prochaine édition': getVal('q6'),
+      'Mot 1': document.getElementById('mot1').value || '',
+      'Mot 2': document.getElementById('mot2').value || '',
+      'Mot 3': document.getElementById('mot3').value || '',
+    };
+
+    allResponses.push(response);
+
+    document.getElementById('formMain').classList.add('hidden');
+    document.getElementById('successScreen').classList.add('visible');
+  }
+
+  function exportToExcel() {
+    if (allResponses.length === 0) {
+      alert('Aucune réponse à exporter.');
+      return;
+    }
+
+    const ws = XLSX.utils.json_to_sheet(allResponses);
+
+    const colWidths = [
+      { wch: 18 }, { wch: 16 }, { wch: 20 },
+      { wch: 38 }, { wch: 22 }, { wch: 22 }, { wch: 24 },
+      { wch: 22 }, { wch: 42 }, { wch: 36 }, { wch: 22 },
+      { wch: 14 }, { wch: 14 }, { wch: 14 }
+    ];
+    ws['!cols'] = colWidths;
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Réponses');
+
+    const date = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `INSKIP_ScaleUp_Retours_${date}.xlsx`);
+  }
+</script>
+</body>
+</html>
